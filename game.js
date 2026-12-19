@@ -12,7 +12,8 @@ let elapsed=0,gateIndex=0,simTime=0,lastFrame=0,accumulator=0,toastUntil=0,mapAt
 let audio=null,sound=readSaved('sound','on')==='on',panel='',soundWarm=false;
 const map=$('map').getContext('2d');
 const formatTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor((t%1)*10);
-let loadedMap=null,frameDeadline=null,renderedAt=0,statsSince=0,statsFrames=0;
+let loadedMap=null,frameDeadline=null,renderedAt=0;
+const frameMetrics=new RuntimeMetrics.FrameMetrics();
 let previous={...car},raceStarted=false,clockBank=0,activeSince=null,preferSoftware=false;
 const fixedStep=1/120;
 const poseFields=['x','z','yaw','roll','pitch','heave','wheelAngle','wheelSpin','rearSpin'];
@@ -23,7 +24,7 @@ function personalBest(){
   const legacy=DriveEvents.type==='time'&&selectedModel==='vermilion'&&settings.map==='solana'&&settings.weather==='summer'?readSaved('best',0):0;
   const best=Number(readSaved(bestKey(),legacy));return Number.isFinite(best)&&best>0?best:0;
 }
-function resetTiming(){lastFrame=0;frameDeadline=null;renderedAt=0;statsSince=0;statsFrames=0;accumulator=0;previous={...car}}
+function resetTiming(){lastFrame=0;frameDeadline=null;renderedAt=0;frameMetrics.reset();accumulator=0;previous={...car}}
 function raceTime(now){return clockBank+(activeSince===null?0:Math.max(0,now-activeSince)/1000)}
 function lostGraphics(event){
   event?.preventDefault?.();
@@ -325,6 +326,7 @@ function frame(now){
   if(mode==='trial'&&!raceStarted&&(controls.gas>0||controls.brake>0)){raceStarted=true;activeSince=now}
   if(raceStarted)elapsed=raceTime(now);
   const japan=world.id==='japan',roomTime=room?(now-room.solarStart)/1000:null;
+  const updateStarted=performance.now();
   while(accumulator+1e-9>=fixedStep&&state==='drive'&&batch++<24){
     queuedShift='';
     controls=Mobile.read(sampled,fixedStep);
@@ -340,6 +342,7 @@ function frame(now){
     if(raceStarted)checkGate(previous,stepEnd);
     accumulator=Math.max(0,accumulator-fixedStep);
   }
+  frameMetrics.addUpdate(performance.now()-updateStarted);
   if(state!=='drive')return;
   const interval=1000/settings.fps;
   if(frameDeadline===null)frameDeadline=now;
@@ -349,6 +352,7 @@ function frame(now){
     const alpha=Math.min(1,accumulator/fixedStep),pose={...car,driverAngle:effects.cabin?.angle,selectorPose:effects.cabin?.lever};
     if(car.ignitionOff)pose.power={...car.power,rpm:0,powerKW:0,torqueNm:0,boostKPa:0};
     for(const key of poseFields)pose[key]=previous[key]+(car[key]-previous[key])*alpha;
+    const renderStarted=performance.now();
     try{
       const daylight=daylightAt(room?(now-room.solarStart)/1000:soloDaySeconds);
       const climate=skyState.current||skyState.sample(world,pose,roomTime??simTime,settings.weather,0);
@@ -365,11 +369,12 @@ function frame(now){
       smoke.frame(dt,camera,{...pose,sprayDepth:effects.film.depth,throttle:controls.gas,handbrake:controls.hand},friends,climate?.weather||settings.weather);
       effects.draw(renderer);Driver.rumble(car,now);updateHud(now);PhysicsUI.update(car.ignitionOff?pose:car,now);
     }catch(error){console.error(error);lostGraphics();return}
-    if(!statsSince)statsSince=now;else statsFrames++;
-    if(now-statsSince>=1000){
-      const measured=Math.round(statsFrames*1000/(now-statsSince)),c=$('scene');
-      $('frameStats').textContent=measured+' FPS · '+c.width+'×'+c.height+(renderer instanceof SoftwareRenderer?' · CPU':'');
-      statsSince=now;statsFrames=0;
+    const heap=performance.memory?.usedJSHeapSize;
+    const report=frameMetrics.sample(performance.now()-renderStarted,now,heap);
+    if(report){
+      const c=$('scene');
+      $('frameStats').textContent=RuntimeMetrics.format(report)+' · '+c.width+'×'+c.height+
+        (renderer instanceof SoftwareRenderer?' · CPU':'');
     }
     if(soundWarm&&sound){
       // A suspended or unavailable audio device must never stop input/rendering.

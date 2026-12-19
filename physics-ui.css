@@ -53,3 +53,4 @@ dialog[data-panel=tuning] h2{font-size:clamp(36px,7vw,48px)}
 .pu-damage progress::-webkit-progress-bar{background:#364b4a}.pu-damage progress::-webkit-progress-value{background:#ffae82}.pu-damage progress::-moz-progress-bar{background:#ffae82}
 @media(max-width:530px){#physics-hud{width:min(310px,94vw);right:3vw;top:110px;max-height:calc(100dvh - 255px)}.pu-car{flex-wrap:wrap;gap:2px 10px}.pu-checks{grid-template-columns:1fr}.pu-field-value input{font-size:16px}}
 @media(max-height:520px) and (orientation:landscape){#physics-hud{top:52px;right:2vw;width:295px;max-height:calc(100dvh - 112px)}dialog[data-panel=tuning]{max-height:96dvh}.pu-instruments{padding-top:5px}.pu-damage{gap:7px}.pu-plots svg{max-height:37px}.pu-wheel-table :is(th,td){padding:1px}}
+#frameStats{max-width:min(360px,88vw);margin-left:auto;line-height:1.4;overflow-wrap:anywhere}

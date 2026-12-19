@@ -41,6 +41,7 @@ const TireDynamics=(()=>{
         z:(front?-(1-p.frontWeight):p.frontWeight)*p.wheelbase,restLoad,travel,restTravel,
         omega:0,spin:0,load:restLoad,reactionTorque:0,steer:0,camber:0,toe:0,caster:0,
         fx:0,fy:0,limit:0,slipAngle:0,slipRatio:0,alignTorque:0,temp:24,carcassTemp:24,
+        brakeTemp:24,brakeFade:1,brakeTorque:0,
         wear:0,absActive:false,compression:restTravel/travel,springTravel:restTravel,heave:0,
         surface:'Dry Asphalt',samples};
     });

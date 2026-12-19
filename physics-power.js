@@ -4,6 +4,16 @@ const VehiclePower = (() => {
   'use strict';
   const rpmPerRad = 60 / (2 * Math.PI);
   const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
+  const brakeHeatCapacity=6800;
+
+  function brakeFade(temperature){
+    return 1-.38*clamp((temperature-440)/460,0,1);
+  }
+  function updateBrakeTemperature(temperature,torque,omega,speed,dt,ambient){
+    const heat=Math.max(0,torque)*Math.abs(omega);
+    const cooling=(5+1.05*Math.abs(speed))*(temperature-ambient);
+    return clamp(temperature+dt*(heat-cooling)/brakeHeatCapacity,ambient-20,1100);
+  }
 
   function create(preset) {
     const rpm = preset.engine.idleRPM;
@@ -102,7 +112,7 @@ const VehiclePower = (() => {
     return net;
   }
 
-  function brakeCapacity(s, controls, dt, i) {
+  function brakeCapacity(s, controls, dt, i, ambient) {
     const wheel=s.wheels[i],e=s.power,tune=s.tune.brakes;
     const front=i<2, bias=front?tune.bias:1-tune.bias;
     // Positive yaw torque requires braking a left wheel. Use the outer
@@ -121,7 +131,11 @@ const VehiclePower = (() => {
     else if(lockSlip<.09 && phase>=12) pressure=Math.min(1,pressure+8.5*dt);
     e.absPressure[i]=pressure;
     wheel.absActive=!!abs && pressure<.985;
-    wheel.brakeTorque=service*pressure+hand;
+    const requested=service*pressure+hand;
+    wheel.brakeTemp=updateBrakeTemperature(wheel.brakeTemp,requested*brakeFade(wheel.brakeTemp),
+      wheel.omega,s.speed,dt,ambient);
+    wheel.brakeFade=brakeFade(wheel.brakeTemp);
+    wheel.brakeTorque=requested*wheel.brakeFade;
     return wheel.brakeTorque;
   }
 
@@ -133,8 +147,11 @@ const VehiclePower = (() => {
     vel[left]-=transfer;vel[right]+=transfer;
   }
 
-  function step(s, controls, dt) {
+  function step(s, controls, dt, weather='summer') {
     const e=s.power,p=s.preset,engine=p.engine,tune=s.tune;
+    const condition=typeof weather==='object'?weather.weather:weather;
+    const ambient=clamp(typeof weather==='object'&&Number.isFinite(weather.temperature)?weather.temperature:
+      condition==='winter'?-3:condition==='rain'?17:25,-40,60);
     selectGear(s,controls,dt);
     // Closed-loop traction control senses only driven wheels, after tire
     // contacts and before combustion. Quick cut, slower reapplication.
@@ -160,7 +177,7 @@ const VehiclePower = (() => {
     for(let i=0;i<4;i++) {
       weights[i]=.5*(i<2?split:1-split);
       vel[i]=s.wheels[i].omega+s.wheels[i].reactionTorque*dtOverI;
-      e.brakeLimit[i]=brakeCapacity(s,controls,dt,i);
+      e.brakeLimit[i]=brakeCapacity(s,controls,dt,i,ambient);
       shaftSpeed+=weights[i]*vel[i]*ratio;
       reflectedInverseInertia+=weights[i]*weights[i]/p.wheelInertia;
     }
@@ -210,5 +227,5 @@ const VehiclePower = (() => {
     }
     s.braking=controls.brake>.015 || controls.hand>.015;
   }
-  return Object.freeze({create,step});
+  return Object.freeze({create,step,brakeFade,updateBrakeTemperature});
 })();

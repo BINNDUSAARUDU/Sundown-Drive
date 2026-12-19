@@ -45,6 +45,7 @@ const PhysicsUI = (() => {
         corner:wheelNames[i], fxN:short(w.fx, 1), fyN:short(w.fy, 1), limitN:short(w.limit, 1),
         loadN:short(w.load, 1), slipRatio:short(w.slipRatio, 4), slipAngleRad:short(w.slipAngle, 4),
         tempC:short(w.temp, 1), carcassC:short(w.carcassTemp, 1), wear:short(w.wear, 5),
+        brakeTempC:short(w.brakeTemp, 1), brakeFade:short(w.brakeFade, 3),
         compression:short(w.compression, 4), abs:!!w.absActive, surface:w.surface
       }))
     };
@@ -121,7 +122,8 @@ const PhysicsUI = (() => {
         '<div><span>'+name+'</span><svg viewBox="-1.15 -1.15 2.3 2.3" role="img" aria-label="'+wheelLabels[i]+' friction circle"><circle class="pu-limit" r="1"/><path class="pu-axis" d="M-1 0H1M0-1V1"/><line class="pu-vector" x1="0" y1="0" x2="0" y2="0"/><circle class="pu-force" r=".1" cx="0" cy="0"/></svg></div>').join('')+
         '</div><div class="pu-axis-key">Horizontal · lateral force &nbsp; Vertical · drive / brake</div>'+
         '<table class="pu-wheel-table"><thead><tr><th scope="col">Corner</th>'+wheelNames.map(n=>'<th scope="col">'+n+'</th>').join('')+'</tr></thead><tbody>'+
-        [['slip','Slip ratio'],['angle','Slip angle'],['temp','Tread °C'],['core','Carcass °C'],['wear','Wear'],['comp','Compression'],['load','Load N'],['abs','ABS']].map(([k,title]) =>
+        [['slip','Slip ratio'],['angle','Slip angle'],['temp','Tread °C'],['core','Carcass °C'],
+          ['brakeTemp','Brake °C'],['brakeFade','Brake output'],['wear','Wear'],['comp','Compression'],['load','Load N'],['abs','ABS']].map(([k,title]) =>
           '<tr><th scope="row">'+title+'</th>'+wheelNames.map((_,i)=>'<td data-reading="'+k+i+'">–</td>').join('')+'</tr>').join('')+'</tbody></table>';
     }
     lastPaint = -Infinity;
@@ -158,6 +160,7 @@ const PhysicsUI = (() => {
         svg.setAttribute('aria-label', wheelLabels[i]+' grip usage '+used+' percent');
         reading('slip'+i,signed(short(100*w.slipRatio,1))+'%'); reading('angle'+i,signed(short(w.slipAngle*180/Math.PI,1))+'°');
         reading('temp'+i,short(w.temp,1)); reading('core'+i,short(w.carcassTemp,1));
+        reading('brakeTemp'+i,short(w.brakeTemp,0));reading('brakeFade'+i,short(100*w.brakeFade,0)+'%');
         reading('wear'+i,short(w.wear*100,1)+'%'); reading('comp'+i,pct(w.compression)+'%');
         reading('load'+i,Math.round(w.load)); reading('abs'+i,w.absActive?'Pulse':'–');
       });
