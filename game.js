@@ -18,6 +18,7 @@ let previous={...car},raceStarted=false,clockBank=0,activeSince=null,preferSoftw
 const fixedStep=1/120;
 const poseFields=['x','z','yaw','roll','pitch','heave','wheelAngle','wheelSpin','rearSpin'];
 let soloDaySeconds=0;
+let lastVisitedRegion='';
 const smoke=new TireSmoke($('tireSmoke'));
 function bestKey(){return (DriveEvents.type==='time'?'best.':'event.'+DriveEvents.type+'.')+settings.map+'.'+(settings.map==='japan'?settings.course+'.':'')+settings.weather+(selectedModel==='vermilion'?'':'.'+selectedModel)}
 function personalBest(){
@@ -94,7 +95,7 @@ function pauseMenu(){
   if(state==='drive'){clockBank=raceTime(performance.now());activeSince=null;elapsed=clockBank}
   state='paused';stopClock();clearInput();Mobile.leave();audio?.tick(0,false,false);
   showPanel('pause','Paused',mode==='trial'?'<p>Checkpoint '+(gateIndex+1)+' of '+world.gates.length+' · '+formatTime(elapsed)+'</p>':room?'<p>Friends · Room '+room.code+' · '+room.count+' / 4 drivers</p>':'<p>Free roam · '+maps[settings.map].name+'</p>',[
-    ['Resume drive',resume],['Settings',Mobile.settingsMenu],...DriveEvents.actions(),...(world.id==='japan'?[['Japan map',JapanAtlas.open]]:[]),['Driver setup',Driver.open],['Vehicle tuning',tuneCar],...(room?[['Copy invite link',shareRoom]]:[['Drive setup',()=>openSetup('graphics')]]),['Recover vehicle',()=>{recover();resume()}],['Controls',controls],[sound?'Mute sound':'Enable sound',()=>{toggleSound();pauseMenu()}],[room?'Leave room':'Title screen',toMenu]
+    ['Resume drive',resume],['Career & pit service',()=>Progression.openCareer(car,pauseMenu)],['Settings',Mobile.settingsMenu],...DriveEvents.actions(),...(world.id==='japan'?[['Japan map',JapanAtlas.open]]:[]),['Driver setup',Driver.open],['Vehicle tuning',tuneCar],...(room?[['Copy invite link',shareRoom]]:[['Drive setup',()=>openSetup('graphics')]]),['Recover vehicle',()=>{recover();resume()}],['Controls',controls],[sound?'Mute sound':'Enable sound',()=>{toggleSound();pauseMenu()}],[room?'Leave room':'Title screen',toMenu]
   ]);
 }
 function resume(){closePanel();state='drive';Mobile.refresh(true);resetTiming();if(raceStarted)activeSince=performance.now();unlockSound();schedule()}
@@ -188,7 +189,9 @@ function start(){
         atlasButton.removeAttribute('role');atlasButton.removeAttribute('aria-label');atlasButton.removeAttribute('tabindex');
       }
       DriveEvents.init();friends=[];
-      soloDaySeconds=0;car=newCar(selectedModel,{...PhysicsUI.options(),...Driver.prefs});car.paint=carPaint(selectedModel);traffic=room||DriveEvents.rivals.length?[]:makeTraffic();
+      soloDaySeconds=0;car=newCar(selectedModel,{...PhysicsUI.options(),...Driver.prefs,...Progression.vehicleOptions(selectedModel)});car.paint=carPaint(selectedModel);traffic=room||DriveEvents.rivals.length?[]:makeTraffic();
+      lastVisitedRegion=world.id==='japan'?Japan.regionAt(car.x,car.z).id:'';
+      Progression.visit?.(world.id==='japan'?lastVisitedRegion:world.id);
       for(const other of DriveEvents.rivals)raceMeshes(renderer,other.model);
       if(room){car.z+=(room.seat-1)*6.2;updateRoomBadge()}
       if(japan){
@@ -213,7 +216,8 @@ function start(){
 function complete(){
   state='finished';clearInput();Mobile.leave();audio?.tick(0,false,false);
   const best=personalBest(),record=!best||elapsed<best;if(record)save(bestKey(),elapsed);
-  showPanel('result','Run complete',DriveEvents.finishRun(record)+'<p>All '+world.gates.length+' gates cleared in '+maps[settings.map].name+'.</p><dl><dt>Your time</dt><dd>'+formatTime(elapsed)+'</dd><dt>Personal best</dt><dd>'+formatTime(record?elapsed:best)+'</dd></dl>',[['Race again',start],...DriveEvents.actions(),['Free roam',()=>{selectMode('roam');start()}],['Title screen',toMenu]]);
+  const earned=Progression.awardRun({record,clean:Object.values(car.damage).every(value=>value<.08),won:DriveEvents.won(),region:world.id==='japan'?Japan.regionAt(car.x,car.z).id:world.id,map:settings.map,weather:settings.weather,model:selectedModel,time:elapsed,event:DriveEvents.type});
+  showPanel('result','Run complete',DriveEvents.finishRun(record)+'<p>All '+world.gates.length+' gates cleared in '+maps[settings.map].name+'.</p><p>Career reward · '+earned+' credits</p><dl><dt>Your time</dt><dd>'+formatTime(elapsed)+'</dd><dt>Personal best</dt><dd>'+formatTime(record?elapsed:best)+'</dd></dl>',[['Race again',start],['Career & upgrades',()=>Progression.openCareer(null,()=>{toMenu()})],...DriveEvents.actions(),['Free roam',()=>{selectMode('roam');start()}],['Title screen',toMenu]]);
 }
 function checkGate(prev,stepEnd){
   const g=world.gates[gateIndex],sin=Math.sin(g.yaw),cos=Math.cos(g.yaw);
@@ -334,6 +338,10 @@ function frame(now){
     // Only the pose participates in interpolation and crossing tests.
     for(const k of poseFields)previous[k]=car[k];
     trafficStep(traffic,car,fixedStep);drive(car,controls,traffic,fixedStep,roadWeather,wakeVehicles);simTime=car.tick*VehicleDynamics.stepSize;
+    if(japan){
+      const region=Japan.regionAt(car.x,car.z).id;
+      if(region!==lastVisitedRegion){lastVisitedRegion=region;Progression.visit(region)}
+    }
     const stepEnd=Math.max(0,elapsed-Math.max(0,accumulator-fixedStep));
     const tapeTime=room?null:mode==='trial'?(raceStarted?stepEnd:null):simTime;
     cameraMotion.sample(car,world,fixedStep,roadWeather,tapeTime);
@@ -395,6 +403,7 @@ for(const b of document.querySelectorAll('[data-full]')){
 $('recoverVehicle').onclick=recover;
 for(const key of ['lightMode','wiperMode'])$(key).onclick=()=>effects.cycle(key);
 $('tuneMenu').onclick=tuneCar;$('diagnosticsBtn').onclick=()=>PhysicsUI.toggleHud();$('start').onclick=start;$('help').onclick=controls;$('camBtn').onclick=changeCamera;$('pauseBtn').onclick=pauseMenu;$('closeDialog').onclick=backFromDialog;
+$('careerMenu').onclick=()=>Progression.openCareer(null,backFromDialog);
 $('dialog').addEventListener('cancel',e=>{e.preventDefault();backFromDialog()});
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||$('layoutEditor').open)return;

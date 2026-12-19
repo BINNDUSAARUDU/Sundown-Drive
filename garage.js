@@ -14,7 +14,7 @@ function carPaint(model){
 function openGarage(){
   const options=Object.entries(garageCars).map(([id,item])=>
     '<button class="garage-card" data-car="'+id+'" aria-pressed="'+(id===selectedModel)+'"><img src="garage-'+id+(id==='supra'?'.jpg':'.png')+'" alt=""><span><small>'+item.kind+'</small><b>'+item.name+'</b><em>'+item.detail+'</em></span></button>').join('');
-  showPanel('garage','Choose your car','<div class="garage-grid">'+options+'</div><h3>Body paint</h3><div class="paints"></div>',[['Done',backFromDialog]]);
+  showPanel('garage','Choose your car','<div class="garage-grid">'+options+'</div><h3>Tire compound</h3><div class="garage-compounds"></div><h3>Body paint</h3><div class="paints"></div>',[['Done',backFromDialog]]);
   function colors(){
     const row=document.querySelector('.paints');row.replaceChildren();
     for(const [name,color] of Object.entries(finishes)){
@@ -23,9 +23,24 @@ function openGarage(){
       b.onclick=()=>{save('paint.'+selectedModel,name);colors()};row.append(b);
     }
   }
+  function tires(){
+    const row=document.querySelector('.garage-compounds');row.replaceChildren();
+    for(const choice of Progression.compoundChoices(selectedModel)){
+      const b=document.createElement('button');b.textContent=choice.label;
+      b.disabled=!choice.unlocked;b.setAttribute('aria-pressed',String(choice.selected));
+      if(!choice.unlocked)b.title='Upgrade tire setup to unlock this compound.';
+      b.onclick=()=>{
+        const result=Progression.selectCompound(selectedModel,choice.id);
+        if(result.ok)notify(result.message,1800);
+        tires();
+      };
+      row.append(b);
+    }
+  }
   colors();
+  tires();
   document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{
-    selectedModel=b.dataset.car;save('car',selectedModel);colors();selectMode(mode);$('carValue').textContent=garageCars[selectedModel].name;
+    selectedModel=b.dataset.car;save('car',selectedModel);colors();tires();selectMode(mode);$('carValue').textContent=garageCars[selectedModel].name;
     document.querySelectorAll('[data-car]').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));
   });
 }

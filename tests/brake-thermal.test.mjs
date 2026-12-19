@@ -36,4 +36,6 @@ test('brake fade has a floor and ambient temperature controls cooling', () => {
   assert.ok(Math.abs(power.brakeFade(1200) - .62) < 1e-12);
   assert.ok(power.updateBrakeTemperature(100, 0, 0, 0, 1, -3) <
     power.updateBrakeTemperature(100, 0, 0, 0, 1, 25));
+  assert.equal(power.ambientTemperature({weather:'rain',ambientC:8}),8);
+  assert.equal(power.ambientTemperature({weather:'rain',temperature:16}),16);
 });

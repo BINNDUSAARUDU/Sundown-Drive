@@ -17,7 +17,10 @@ const VehicleTuning = (() => {
   const compoundAliases = Object.freeze({road:'street',sport:'semi-slick'});
   const compoundId = (value,fallback) => {
     const id=compoundAliases[value]||value;
-    return Object.hasOwn(tireCompounds,id)?id:fallback;
+    if(Object.hasOwn(tireCompounds,id))return id;
+    if(fallback===null)return null;
+    const fallbackId=compoundAliases[fallback]||fallback;
+    return Object.hasOwn(tireCompounds,fallbackId)?fallbackId:'street';
   };
 
   const presets = {
@@ -225,5 +228,5 @@ const VehicleTuning = (() => {
     catch{/* The tune stays usable for this session if browser storage is full. */}
     return tune;
   }
-  return Object.freeze({presets,tireCompounds,CarTuneData,schema:model=>schemas[modelId(model)],defaults,load,save,normalize,exportJSON,importJSON});
+  return Object.freeze({presets,tireCompounds,compoundId,CarTuneData,schema:model=>schemas[modelId(model)],defaults,load,save,normalize,exportJSON,importJSON});
 })();

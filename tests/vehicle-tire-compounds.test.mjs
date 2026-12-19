@@ -45,4 +45,7 @@ test('legacy compound names normalize and invalid selections use the factory def
   assert.equal(tuning.normalize('vermilion', { compound: 'road' }).compound, 'street');
   assert.equal(tuning.normalize('supra', { compound: 'sport' }).compound, 'semi-slick');
   assert.equal(tuning.normalize('vermilion', { compound: 'unknown' }).compound, 'street');
+  assert.equal(tuning.compoundId('sport'), 'semi-slick');
+  assert.equal(tuning.compoundId('road'), 'street');
+  assert.equal(tuning.compoundId('__proto__', null), null);
 });

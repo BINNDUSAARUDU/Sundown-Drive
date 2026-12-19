@@ -6,6 +6,12 @@ const VehiclePower = (() => {
   const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
   const brakeHeatCapacity=6800;
 
+  function ambientTemperature(weather='summer'){
+    const condition=typeof weather==='object'?weather.weather:weather;
+    return clamp(typeof weather==='object'&&Number.isFinite(weather.ambientC)?weather.ambientC:
+      typeof weather==='object'&&Number.isFinite(weather.temperature)?weather.temperature:
+      condition==='winter'?-3:condition==='rain'?17:25,-40,60);
+  }
   function brakeFade(temperature){
     return 1-.38*clamp((temperature-440)/460,0,1);
   }
@@ -18,6 +24,7 @@ const VehiclePower = (() => {
   function create(preset) {
     const rpm = preset.engine.idleRPM;
     return {omega:rpm/rpmPerRad, rpm, gear:1, boostKPa:0, torqueNm:0, powerKW:0,
+      coolantC:85,oilC:92,
       clutchNm:0, clutchSlip:0, throttle:0, limiter:false, shiftLeft:0, shiftPeriod:0,
       shiftCooldown:0,lastShift:0,lastTap:0,pendingShift:0,cut:0,esc:0,blip:0, freeWheel:new Float64Array(4), weights:new Float64Array(4),
       brakeLimit:new Float64Array(4), absPressure:new Float64Array([1,1,1,1])};
@@ -82,7 +89,7 @@ const VehiclePower = (() => {
     }
   }
 
-  function engineTorque(s, controls, dt) {
+  function engineTorque(s, controls, dt, weather) {
     const p=s.preset,e=s.power, spec=p.engine;
     const rpm=e.omega*rpmPerRad;
     const match=e.shiftLeft>0?clamp((e.blip-rpm)/600,0,1):0;
@@ -99,8 +106,18 @@ const VehiclePower = (() => {
     const pedal=Math.max(load, .095+.62*idle);
     if (rpm>=spec.redlineRPM) e.limiter=true;
     if (rpm<spec.redlineRPM*.973) e.limiter=false;
-    const charge=1+e.boostKPa/101.325*.83;
-    const indicated=e.limiter?0:curveTorque(spec.curve,rpm)*charge*pedal*(1-.81*s.damage.engine);
+    const ambientPressure=clamp((weather?.pressureKPa||101.325)/101.325,.72,1.08);
+    const charge=p.aspiration==='NA'?ambientPressure**.85:
+      ambientPressure+e.boostKPa/101.325*.83;
+    const ambientC=clamp(weather?.ambientC??weather?.temperature??20,-35,48);
+    const cooling=clamp(s.options.coolingScale||1,1,1.8);
+    const coolantTarget=clamp(84+controls.throttle*20+Math.max(0,rpm/spec.redlineRPM)*7+(ambientC-20)*.35,55,120);
+    const oilTarget=clamp(96+controls.throttle*25+Math.max(0,rpm/spec.redlineRPM)*8+(ambientC-20)*.45,60,145);
+    e.coolantC+=(coolantTarget-e.coolantC)*(1-Math.exp(-dt*(.012+Math.min(Math.abs(s.speed),55)*.00042)*cooling));
+    e.oilC+=(oilTarget-e.oilC)*(1-Math.exp(-dt*(.007+Math.min(Math.abs(s.speed),55)*.00028)*cooling));
+    const heatDerate=1-clamp((e.coolantC-108)/70,0,.32)-clamp((e.oilC-142)/85,0,.18);
+    const indicated=e.limiter?0:curveTorque(spec.curve,rpm)*charge*pedal*(s.options.enginePowerScale||1)*
+      heatDerate*(1-.81*s.damage.engine);
     const drag=spec.brakeTorque*(.17+.83*rpm/spec.redlineRPM);
     const compressor=blower?.080*curveTorque(spec.curve,rpm)*(e.boostKPa/101.325):0;
     const net=indicated-drag-compressor;
@@ -149,9 +166,7 @@ const VehiclePower = (() => {
 
   function step(s, controls, dt, weather='summer') {
     const e=s.power,p=s.preset,engine=p.engine,tune=s.tune;
-    const condition=typeof weather==='object'?weather.weather:weather;
-    const ambient=clamp(typeof weather==='object'&&Number.isFinite(weather.temperature)?weather.temperature:
-      condition==='winter'?-3:condition==='rain'?17:25,-40,60);
+    const ambient=ambientTemperature(weather);
     selectGear(s,controls,dt);
     // Closed-loop traction control senses only driven wheels, after tire
     // contacts and before combustion. Quick cut, slower reapplication.
@@ -181,7 +196,7 @@ const VehiclePower = (() => {
       shaftSpeed+=weights[i]*vel[i]*ratio;
       reflectedInverseInertia+=weights[i]*weights[i]/p.wheelInertia;
     }
-    const torque=engineTorque(s,controls,dt);
+    const torque=engineTorque(s,controls,dt,weather);
     const freeEngine=Math.max(0,e.omega+torque*dt/engine.inertia);
     const slip=freeEngine-shaftSpeed;
     // Clutch reaction solves the two inertias together over one tick. The
@@ -227,5 +242,5 @@ const VehiclePower = (() => {
     }
     s.braking=controls.brake>.015 || controls.hand>.015;
   }
-  return Object.freeze({create,step,brakeFade,updateBrakeTemperature});
+  return Object.freeze({create,step,brakeFade,updateBrakeTemperature,ambientTemperature});
 })();

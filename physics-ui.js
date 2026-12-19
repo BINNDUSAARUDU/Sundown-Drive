@@ -40,6 +40,7 @@ const PhysicsUI = (() => {
       schema:'sundown.telemetry.v1', model:s.model, tick:s.tick, timeS:short(s.tick/360, 5),
       speedMps:short(s.speed), rpm:short(p.rpm, 0), gear:p.gear, powerKW:short(p.powerKW),
       torqueNm:short(p.torqueNm), boostKPa:short(p.boostKPa), ffbNm:short(s.ffbNm, 3),
+      coolantC:short(p.coolantC,1), oilC:short(p.oilC,1),
       steerRad:short(s.steerAngle, 4), tcsCut:short(p.cut||0,3),escBrake:short(p.esc||0,3),clutchNm:short(p.clutchNm,1), damage,
       wheels:s.wheels.map((w,i) => ({
         corner:wheelNames[i], fxN:short(w.fx, 1), fyN:short(w.fy, 1), limitN:short(w.limit, 1),
@@ -111,7 +112,7 @@ const PhysicsUI = (() => {
     for (const b of hud.querySelectorAll('[data-instrument]')) b.setAttribute('aria-pressed', String(b.dataset.instrument === tab));
     const mounting = hud.querySelector('.pu-instruments');
     if (tab === 'power') {
-      const metrics = [['kw','Power','kW'],['torque','Engine torque','N·m'],['boost','Boost','kPa'],['gear','Gear',''],['speed','Speed','km/h'],['ffb','Steering torque','N·m']];
+      const metrics = [['kw','Power','kW'],['torque','Engine torque','N·m'],['boost','Boost','kPa'],['coolant','Coolant','°C'],['oil','Oil','°C'],['gear','Gear',''],['speed','Speed','km/h'],['ffb','Steering torque','N·m']];
       mounting.innerHTML = '<div class="pu-tach"><span>Engine speed</span><div><b data-reading="rpm">0</b> rpm</div><meter id="pu-rpm" min="0" max="10000" value="0" aria-label="Engine RPM"></meter></div>'+
         '<div class="pu-metrics">'+metrics.map(([key,label,unit]) => '<div><span>'+label+'</span><strong data-reading="'+key+'">–</strong> <small>'+unit+'</small></div>').join('')+'</div>';
     } else if (tab === 'damage') {
@@ -138,6 +139,7 @@ const PhysicsUI = (() => {
       const p = s.power, rpm = Math.round(p.rpm);
       reading('rpm', rpm); reading('kw', short(p.powerKW,1)); reading('torque', Math.round(p.torqueNm));
       reading('boost', Math.round(p.boostKPa)); reading('gear', gear(p.gear));
+      reading('coolant', short(p.coolantC,1)); reading('oil', short(p.oilC,1));
       reading('speed', Math.round(Math.abs(3.6*s.speed))); reading('ffb', signed(short(s.ffbNm,2)));
       const meter = byId('pu-rpm');
       meter.max = s.preset?.engine?.redlineRPM || Math.max(10000,rpm);
@@ -194,7 +196,8 @@ const PhysicsUI = (() => {
   function openTune(model, s, back) {
     const preset = VehicleTuning.presets[model];
     const schema = VehicleTuning.schema(model);
-    let tune = VehicleTuning.normalize(model, s?.tune || VehicleTuning.load(model));
+    const savedTune=s?.tune||VehicleTuning.load(model);
+    let tune = VehicleTuning.normalize(model,{...savedTune,compound:s?.options?.tireCompound||savedTune.compound});
     let group = schema[0], undo = null;
     const sections = schema.map(group => '<option value="'+group.id+'">'+group.label+'</option>').join('');
     const body = '<section class="pu-setup"><div class="pu-car"><b>'+preset.name+'</b><span>'+preset.layout+' · '+(preset.aspiration==='NA'?'Naturally aspirated':preset.aspiration)+' · '+preset.mass+' kg</span></div>'+
@@ -208,7 +211,7 @@ const PhysicsUI = (() => {
     const controls = byId('pu-controls'), note = byId('pu-note');
     function apply(next) {
       tune = VehicleTuning.save(model, next);
-      if (s) s.tune = tune;
+      if (s) { s.tune = tune; s.options.tireCompound=tune.compound; }
     }
     function editOptions() {
       preference.steering = byId('pu-steering').value;
@@ -238,8 +241,9 @@ const PhysicsUI = (() => {
       if (!group) { driverPage(); return; }
       const supraGears=model==='supra'&&group.id==='gearing';
       const presets=supraGears?'<div class="pu-file-actions"><button type="button" id="pu-v160">Toyota V160 ratios</button><button type="button" id="pu-arcade">Arcade ratios</button></div>':'';
+      const compounds=group.id==='tires'?Progression.compoundChoices(model).filter(choice=>choice.unlocked):[];
       const compoundSelector=group.id==='tires'?'<label class="pu-group" for="pu-compound">Tire compound<select id="pu-compound">'+
-        Object.entries(VehicleTuning.tireCompounds).map(([id,compound])=>'<option value="'+id+'">'+compound.label+'</option>').join('')+
+        compounds.map(compound=>'<option value="'+compound.id+'">'+compound.label+'</option>').join('')+
         '</select></label>':'';
       controls.innerHTML = presets+compoundSelector+group.fields.map(f => {
         const key = 'pu-'+f.key;
@@ -270,8 +274,10 @@ const PhysicsUI = (() => {
       if(compoundInput){
         compoundInput.value=tune.compound;
         compoundInput.onchange=()=>{
+          const outcome=Progression.selectCompound(model,compoundInput.value);
+          if(!outcome.ok){compoundInput.value=tune.compound;note.textContent=outcome.message;return}
           apply({...tune,compound:compoundInput.value});
-          note.textContent=VehicleTuning.tireCompounds[tune.compound].label+' tires saved for '+preset.name+'.';
+          note.textContent=outcome.message+' · saved for '+preset.name+'.';
         };
       }
       if(supraGears){

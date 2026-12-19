@@ -212,6 +212,7 @@ const DriveEvents=(()=>{
     const place=1+rivals.filter(r=>r.finished||!done&&r.d>progress).length;
     return (lapCount>1?'Lap '+Math.min(2,1+Math.floor(gateIndex*2/world.gates.length))+'/2 · ':'')+'P'+place+'/3';
   }
+  function won(){return rivals.length>0&&rivals.every(r=>r.finished||r.d<=progress)}
   function finishRun(record){
     // Include the finish instead of cutting playback at the previous
     // tenth of a second. Replace a rounded duplicate timestamp.
@@ -270,6 +271,6 @@ const DriveEvents=(()=>{
     }
     controlId=requestAnimationFrame(play);
   }
-  return {init,plan,recover,choose,tick,cars,status,finishRun,returnLive,actions:()=>history.length>2&&!room?[['Watch replay',replay]]:[],
+  return {init,plan,recover,choose,tick,cars,status,won,finishRun,returnLive,actions:()=>history.length>2&&!room?[['Watch replay',replay]]:[],
     get type(){return type},get title(){return titles[type]},get traps(){return traps},get rivals(){return rivals}};
 })();

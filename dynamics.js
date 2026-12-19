@@ -380,7 +380,10 @@ class DriveClimate {
     const wave=1.7+Math.sin(.62*time+.001*car.z)+.34*Math.sin(1.83*time);
     const wind=(.7+1.2*storm)*wave;
     const windX=wind*Math.cos(.17*time),windZ=wind*Math.sin(.17*time+.81);
-    this.current={...target,tunnel,rain,snow,wet,powder,windX,windZ,storm,
+    const altitude=Math.max(0,Number(car.y)||0);
+    const pressureKPa=101.325*Math.pow(Math.max(.75,1-2.25577e-5*altitude),5.2559);
+    const ambientC=target.ambientC??(19-24*snow-3*rain+4*Math.sin(time*.018));
+    this.current={...target,tunnel,rain,snow,wet,powder,windX,windZ,storm,pressureKPa,ambientC,
       weather:powder>.14&&powder>wet?'winter':wet>.055?'rain':'summer'};
     return this.current;
   }

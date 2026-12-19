@@ -78,6 +78,14 @@ dialog[data-panel=driver]{width:min(525px,95vw)}
 .paints{display:flex;gap:6px;flex-wrap:wrap}
 .paints button{border:1px solid #ffffff38;border-radius:5px;padding:7px 11px;font-size:13px}
 .paints button:before{content:'';display:block;height:12px;border-radius:3px;background:var(--paint);margin-bottom:7px}
+.career-upgrades,.career-compounds,.garage-compounds{display:flex;flex-wrap:wrap;gap:8px}
+.career-upgrades{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.career-upgrades button{display:grid;gap:4px;text-align:left}
+.career-upgrades small{color:#e4ddce;font-size:12px}
+.career-compounds button[aria-pressed=true],.garage-compounds button[aria-pressed=true]{border-color:var(--orange);color:#ffae72}
+#pitService{padding:4px 8px}
+#leaderboardRows{padding-left:22px}
+#leaderboardRows li{padding:3px 4px;display:flex;justify-content:space-between;gap:24px}
 .paints [aria-pressed=true]{border-color:var(--orange);color:#ffae72}
 
 /* Instrument strip stays at DOM resolution while the road scales. */
