@@ -22,6 +22,7 @@ const VehicleDynamics=(()=>{
     // Recover a vehicle without repairing its components or replacing its tune.
     const fresh=TireDynamics.createWheels(s.preset,s.tune);
     fresh.forEach((w,i)=>{const old=s.wheels[i];w.wear=old.wear;
+      w.brakeTemp=old.brakeTemp??24;w.brakeFade=old.brakeFade??1;
       w.samples.forEach((sample,j)=>{const prev=old.samples[j];for(const key of ['surfaceTemp','carcassTemp','temp','wear'])if(key in prev)sample[key]=prev[key]});
     });
     s.impact=0;s.pedalGas=0;s.handbrake=0;s.indicator=0;s.draft=0;

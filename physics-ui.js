@@ -46,6 +46,7 @@ const PhysicsUI = (() => {
         corner:wheelNames[i], fxN:short(w.fx, 1), fyN:short(w.fy, 1), limitN:short(w.limit, 1),
         loadN:short(w.load, 1), slipRatio:short(w.slipRatio, 4), slipAngleRad:short(w.slipAngle, 4),
         tempC:short(w.temp, 1), carcassC:short(w.carcassTemp, 1), wear:short(w.wear, 5),
+        brakeTempC:short(w.brakeTemp, 1), brakeFade:short(w.brakeFade, 3),
         compression:short(w.compression, 4), abs:!!w.absActive, surface:w.surface
       }))
     };
@@ -122,7 +123,8 @@ const PhysicsUI = (() => {
         '<div><span>'+name+'</span><svg viewBox="-1.15 -1.15 2.3 2.3" role="img" aria-label="'+wheelLabels[i]+' friction circle"><circle class="pu-limit" r="1"/><path class="pu-axis" d="M-1 0H1M0-1V1"/><line class="pu-vector" x1="0" y1="0" x2="0" y2="0"/><circle class="pu-force" r=".1" cx="0" cy="0"/></svg></div>').join('')+
         '</div><div class="pu-axis-key">Horizontal · lateral force &nbsp; Vertical · drive / brake</div>'+
         '<table class="pu-wheel-table"><thead><tr><th scope="col">Corner</th>'+wheelNames.map(n=>'<th scope="col">'+n+'</th>').join('')+'</tr></thead><tbody>'+
-        [['slip','Slip ratio'],['angle','Slip angle'],['temp','Tread °C'],['core','Carcass °C'],['wear','Wear'],['comp','Compression'],['load','Load N'],['abs','ABS']].map(([k,title]) =>
+        [['slip','Slip ratio'],['angle','Slip angle'],['temp','Tread °C'],['core','Carcass °C'],
+          ['brakeTemp','Brake °C'],['brakeFade','Brake output'],['wear','Wear'],['comp','Compression'],['load','Load N'],['abs','ABS']].map(([k,title]) =>
           '<tr><th scope="row">'+title+'</th>'+wheelNames.map((_,i)=>'<td data-reading="'+k+i+'">–</td>').join('')+'</tr>').join('')+'</tbody></table>';
     }
     lastPaint = -Infinity;
@@ -160,6 +162,7 @@ const PhysicsUI = (() => {
         svg.setAttribute('aria-label', wheelLabels[i]+' grip usage '+used+' percent');
         reading('slip'+i,signed(short(100*w.slipRatio,1))+'%'); reading('angle'+i,signed(short(w.slipAngle*180/Math.PI,1))+'°');
         reading('temp'+i,short(w.temp,1)); reading('core'+i,short(w.carcassTemp,1));
+        reading('brakeTemp'+i,short(w.brakeTemp,0));reading('brakeFade'+i,short(100*w.brakeFade,0)+'%');
         reading('wear'+i,short(w.wear*100,1)+'%'); reading('comp'+i,pct(w.compression)+'%');
         reading('load'+i,Math.round(w.load)); reading('abs'+i,w.absActive?'Pulse':'–');
       });
@@ -193,7 +196,8 @@ const PhysicsUI = (() => {
   function openTune(model, s, back) {
     const preset = VehicleTuning.presets[model];
     const schema = VehicleTuning.schema(model);
-    let tune = VehicleTuning.normalize(model, s?.tune || VehicleTuning.load(model));
+    const savedTune=s?.tune||VehicleTuning.load(model);
+    let tune = VehicleTuning.normalize(model,{...savedTune,compound:s?.options?.tireCompound||savedTune.compound});
     let group = schema[0], undo = null;
     const sections = schema.map(group => '<option value="'+group.id+'">'+group.label+'</option>').join('');
     const body = '<section class="pu-setup"><div class="pu-car"><b>'+preset.name+'</b><span>'+preset.layout+' · '+(preset.aspiration==='NA'?'Naturally aspirated':preset.aspiration)+' · '+preset.mass+' kg</span></div>'+
@@ -207,7 +211,7 @@ const PhysicsUI = (() => {
     const controls = byId('pu-controls'), note = byId('pu-note');
     function apply(next) {
       tune = VehicleTuning.save(model, next);
-      if (s) s.tune = tune;
+      if (s) { s.tune = tune; s.options.tireCompound=tune.compound; }
     }
     function editOptions() {
       preference.steering = byId('pu-steering').value;
@@ -237,7 +241,11 @@ const PhysicsUI = (() => {
       if (!group) { driverPage(); return; }
       const supraGears=model==='supra'&&group.id==='gearing';
       const presets=supraGears?'<div class="pu-file-actions"><button type="button" id="pu-v160">Toyota V160 ratios</button><button type="button" id="pu-arcade">Arcade ratios</button></div>':'';
-      controls.innerHTML = presets+group.fields.map(f => {
+      const compounds=group.id==='tires'?Progression.compoundChoices(model).filter(choice=>choice.unlocked):[];
+      const compoundSelector=group.id==='tires'?'<label class="pu-group" for="pu-compound">Tire compound<select id="pu-compound">'+
+        compounds.map(compound=>'<option value="'+compound.id+'">'+compound.label+'</option>').join('')+
+        '</select></label>':'';
+      controls.innerHTML = presets+compoundSelector+group.fields.map(f => {
         const key = 'pu-'+f.key;
         const attr = ' min="'+f.min+'" max="'+f.max+'" step="'+f.step+'"';
         return '<div class="pu-field"><label for="'+key+'">'+f.label+'</label><div class="pu-field-value">'+
@@ -261,6 +269,16 @@ const PhysicsUI = (() => {
           note.textContent = 'Setup saved for '+preset.name+'.';
         }
         byId(key).oninput = change; byId(key+'-value').onchange = change;
+      }
+      const compoundInput=byId('pu-compound');
+      if(compoundInput){
+        compoundInput.value=tune.compound;
+        compoundInput.onchange=()=>{
+          const outcome=Progression.selectCompound(model,compoundInput.value);
+          if(!outcome.ok){compoundInput.value=tune.compound;note.textContent=outcome.message;return}
+          apply({...tune,compound:compoundInput.value});
+          note.textContent=outcome.message+' · saved for '+preset.name+'.';
+        };
       }
       if(supraGears){
         // UK A80 manual. Preserve the existing assists, shift mode and

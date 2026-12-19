@@ -6,9 +6,11 @@ const Progression = (() => {
     cooling: {label:'Cooling package', cost:430, max:2}
   };
   const compounds = Object.freeze({
-    road:{label:'Road', unlock:0},
-    sport:{label:'Sport', unlock:1},
-    slick:{label:'Slick', unlock:2}
+    street:{unlock:0},
+    'semi-slick':{unlock:1},
+    slick:{unlock:2},
+    wet:{unlock:1},
+    winter:{unlock:2}
   });
   const safeInt = (value, max=100000000) => Math.max(0, Math.min(max, Math.floor(Number(value) || 0)));
   function profile() {
@@ -25,7 +27,7 @@ const Progression = (() => {
         };
       }
     } catch {}
-    return {credits:1200,completed:0,achievements:[],regions:[],upgrades:{}};
+    return {credits:1200,completed:0,achievements:[],regions:[],upgrades:{},compounds:{}};
   }
   function store(data) { save('career', JSON.stringify(data)); }
   function levels(data, model) {
@@ -42,21 +44,21 @@ const Progression = (() => {
     };
   }
   function compoundChoices(model,data=profile()) {
-    const level=levels(data,model),factory=VehicleTuning.presets[model].compound;
-    const saved=data.compounds?.[model];
-    const selected=Object.prototype.hasOwnProperty.call(compounds,saved)&&
-      (saved==='road'||saved===factory||level.tires>=compounds[saved].unlock)?saved:factory;
+    const level=levels(data,model),factory=VehicleTuning.compoundId(VehicleTuning.presets[model].compound);
+    const saved=VehicleTuning.compoundId(data.compounds?.[model],null);
+    const selected=saved&&(saved==='street'||saved===factory||level.tires>=compounds[saved].unlock)?saved:factory;
     return Object.entries(compounds).map(([id,item])=>({
-      id,label:item.label,selected:selected===id,
-      unlocked:id==='road'||id===factory||level.tires>=item.unlock
+      id,label:VehicleTuning.tireCompounds[id].label,selected:selected===id,
+      unlocked:id==='street'||id===factory||level.tires>=item.unlock
     }));
   }
   function selectCompound(model,id) {
-    if(!Object.prototype.hasOwnProperty.call(compounds,id))return {ok:false,message:'Unknown tire compound.'};
-    if(!compoundChoices(model).some(choice=>choice.id===id&&choice.unlocked))
+    const selected=VehicleTuning.compoundId(id,null);
+    if(!selected||!Object.prototype.hasOwnProperty.call(compounds,selected))return {ok:false,message:'Unknown tire compound.'};
+    if(!compoundChoices(model).some(choice=>choice.id===selected&&choice.unlocked))
       return {ok:false,message:'Upgrade tire setup to unlock that compound.'};
-    const data=profile();data.compounds={...(data.compounds||{}),[model]:id};store(data);
-    return {ok:true,message:compounds[id].label+' compound selected'};
+    const data=profile();data.compounds={...(data.compounds||{}),[model]:selected};store(data);
+    return {ok:true,message:VehicleTuning.tireCompounds[selected].label+' compound selected'};
   }
   function awardRun(result={}) {
     const data=profile(),earned=250+(result.record?250:0)+(result.clean?120:0)+(result.won?180:0);
@@ -119,7 +121,7 @@ const Progression = (() => {
     showPanel('career','Career & service',
       '<p><b>'+data.credits.toLocaleString()+' credits</b> · '+data.completed+' completed events</p>'+
       '<h3>Vehicle upgrades · '+garageCars[selectedModel].name+'</h3><div class="career-upgrades">'+rows+'</div>'+
-      '<h3>Tire compound</h3><p>Selection applies at the next drive.</p><div class="career-compounds">'+tireChoices+'</div>'+
+      '<h3>Tire compound</h3><p>Selection applies at the next drive. Tire setup upgrades unlock more compounds.</p><div class="career-compounds">'+tireChoices+'</div>'+
       '<p><b>Achievements</b> · '+achievementText+'</p><p><b>Tour regions</b> · '+regions+'</p>'+
       '<h3>Pit service</h3><p>Repair wear and collision damage for <button id="pitService">service cost</button>. Service is a local between-drives option.</p>'+
       '<h3>Leaderboards</h3><button data-board="global" '+(DriveServices.leaderboardConfigured?'':'disabled')+'>Global</button> <button data-board="friends" '+(DriveServices.leaderboardConfigured?'':'disabled')+'>Friends</button><ol id="leaderboardRows"></ol>'+

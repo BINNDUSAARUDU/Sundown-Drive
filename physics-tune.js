@@ -5,7 +5,23 @@
    entry accounts for fore/aft mass at different heights. */
 const VehicleTuning = (() => {
   'use strict';
-  const version = 1;
+  const version = 2;
+  // Thermal window, dry/wet/snow/ice grip scales, and nominal pressure in kPa.
+  const tireCompounds = Object.freeze({
+    street:{label:'Street',opt:48,grip:1,wet:.97,snow:1,ice:1,pressure:230},
+    'semi-slick':{label:'Semi-Slick',opt:64,grip:1.17,wet:.86,snow:1,ice:1,pressure:198},
+    slick:{label:'Slick',opt:83,grip:1.42,wet:.63,snow:1,ice:1,pressure:170},
+    wet:{label:'Wet',opt:40,grip:.96,wet:1.30,snow:1,ice:1,pressure:218},
+    winter:{label:'Winter / Studded',opt:28,grip:.84,wet:1.03,snow:1.22,ice:1.34,pressure:224}
+  });
+  const compoundAliases = Object.freeze({road:'street',sport:'semi-slick'});
+  const compoundId = (value,fallback) => {
+    const id=compoundAliases[value]||value;
+    if(Object.hasOwn(tireCompounds,id))return id;
+    if(fallback===null)return null;
+    const fallbackId=compoundAliases[fallback]||fallback;
+    return Object.hasOwn(tireCompounds,fallbackId)?fallbackId:'street';
+  };
 
   const presets = {
     // A80 turbo coupe. Track and wheelbase come from the four tire meshes.
@@ -14,7 +30,7 @@ const VehicleTuning = (() => {
       name:'Toyota Supra MK4', mass:1570, frontWeight:.52, wheelbase:2.539,
       trackF:1.5167, trackR:1.5267, cgHeight:.485, length:4.514, widthBody:1.81,
       inertia:[2220,0,0, 0,2490,-38, 0,-38,565],
-      radius:.3265, width:.263, wheelInertia:1.44, travelF:.178, travelR:.187, compound:'sport',
+      radius:.3265, width:.263, wheelInertia:1.44, travelF:.178, travelR:.187, compound:'semi-slick',
       dragArea:.64, layout:'RWD', aspiration:'Turbo', gearCount:6, reverseRatio:3.28, brakeTorque:1760,
       engine:{
         idleRPM:800, redlineRPM:8200, inertia:.25, maxBoostKPa:115,
@@ -26,7 +42,7 @@ const VehicleTuning = (() => {
       name:'Vermilion GT', mass:1460, frontWeight:.60, wheelbase:2.795,
       trackF:1.754, trackR:1.792, cgHeight:.51,
       inertia:[2190,0,0, 0,2380,-53, 0,-53,590],
-      radius:.348, width:.245, wheelInertia:1.42, travelF:.19, travelR:.20, compound:'road',
+      radius:.348, width:.245, wheelInertia:1.42, travelF:.19, travelR:.20, compound:'street',
       dragArea:.67, layout:'FWD', aspiration:'Supercharger', gearCount:6, reverseRatio:3.42, brakeTorque:1620,
       engine:{
         idleRPM:850, redlineRPM:6800, inertia:.25, maxBoostKPa:58,
@@ -50,7 +66,7 @@ const VehicleTuning = (() => {
       name:'Vortex R', mass:1090, frontWeight:.46, wheelbase:2.82,
       trackF:1.81, trackR:1.81, cgHeight:.36,
       inertia:[1420,0,0, 0,1630,37, 0,37,360],
-      radius:.344, width:.285, wheelInertia:1.16, travelF:.145, travelR:.165, compound:'sport',
+      radius:.344, width:.285, wheelInertia:1.16, travelF:.145, travelR:.165, compound:'semi-slick',
       dragArea:.72, layout:'AWD', aspiration:'Turbo', gearCount:7, reverseRatio:3.14, brakeTorque:1440,
       engine:{
         idleRPM:1050, redlineRPM:7900, inertia:.21, maxBoostKPa:108,
@@ -151,6 +167,7 @@ const VehicleTuning = (() => {
   }
   freezeTree(presets);
   freezeTree(factory);
+  freezeTree(tireCompounds);
   const schemas=freezeTree(Object.fromEntries(Object.entries(presets).map(([k,p])=>[k,buildSchema(p)])));
   const modelId = id => Object.hasOwn(presets,id) ? id : 'vermilion';
   const storageKey = id => 'sundown.physics.tune.v'+version+'.'+id;
@@ -173,6 +190,7 @@ const VehicleTuning = (() => {
         }
         this[group.id]=normalized;
       }
+      this.compound=compoundId(values?.compound,presets[this.model].compound);
       // Adjacent ratios stay ordered. Per-gear minima leave room for all
       // remaining gears, even if the first slider is set to its minimum.
       for(let gear=2;gear<=presets[this.model].gearCount;gear++){
@@ -186,7 +204,7 @@ const VehicleTuning = (() => {
   function exportJSON(model,values){return JSON.stringify(normalize(model,values),null,2);}
   function importJSON(model,text){
     const data=JSON.parse(text);
-    if(!data || typeof data!=='object' || data.version!==version || data.model!==modelId(model)){
+    if(!data || typeof data!=='object' || ![1,version].includes(data.version) || data.model!==modelId(model)){
       throw new Error('Choose a version '+version+' tune for '+presets[modelId(model)].name+'.');
     }
     if(!schemas[data.model].every(g=>data[g.id] && typeof data[g.id]==='object' && !Array.isArray(data[g.id]))){
@@ -198,7 +216,7 @@ const VehicleTuning = (() => {
     const id=modelId(model);
     if(sessionTunes.has(id)) return normalize(id,sessionTunes.get(id));
     try{
-      const data=localStorage.getItem(storageKey(id));
+      const data=localStorage.getItem(storageKey(id))||localStorage.getItem('sundown.physics.tune.v1.'+id);
       if(data) return importJSON(id,data);
     }catch{/* A damaged or inaccessible local save falls back to factory calibration. */}
     return defaults(id);
@@ -210,5 +228,5 @@ const VehicleTuning = (() => {
     catch{/* The tune stays usable for this session if browser storage is full. */}
     return tune;
   }
-  return Object.freeze({presets,CarTuneData,schema:model=>schemas[modelId(model)],defaults,load,save,normalize,exportJSON,importJSON});
+  return Object.freeze({presets,tireCompounds,compoundId,CarTuneData,schema:model=>schemas[modelId(model)],defaults,load,save,normalize,exportJSON,importJSON});
 })();
