@@ -1,0 +1,55 @@
+dialog[data-panel=tuning]{width:min(560px,calc(100% - 24px));background:#232729;max-height:min(90dvh,850px)}
+dialog[data-panel=tuning] .dialogTop{margin-bottom:0}
+dialog[data-panel=tuning] h2{font-size:clamp(36px,7vw,48px)}
+.pu-setup{--metal:#aebcba;--edge:#536063}
+.pu-car{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid var(--edge);padding:12px 0}
+.pu-car b{font-size:18px}.pu-car span,.pu-field-value span{font-size:13px;color:#e1d7c9}
+.pu-group{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:14px;color:#ece7dd;font-weight:600;margin:8px 0 14px}
+.pu-setup select,.pu-field-value input{color:var(--paper);font:inherit;border:1px solid #687676;border-radius:4px;padding:8px;background:#172024}
+.pu-setup select{max-width:65%;min-height:38px}
+.pu-setup :is(input,select,button):focus-visible,#physics-hud button:focus-visible{outline:2px solid #ffd4a6;outline-offset:2px}
+.pu-field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:9px 0;border-top:1px solid #ffffff23}
+.pu-field label{font-size:14px;font-weight:650}.pu-field-value{display:flex;align-items:center;justify-content:end;gap:7px}
+.pu-field-value input{width:6.4rem;padding:5px;font:600 14px ui-monospace,monospace;text-align:right}
+.pu-field input[type=range]{grid-column:1/-1;width:100%;height:20px;margin:0;accent-color:var(--orange)}
+.pu-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pu-check{display:flex;gap:8px;align-items:center;border:1px solid #4f5b5c;border-radius:4px;padding:9px;font-size:14px}
+.pu-check input{accent-color:var(--orange);width:18px;height:18px}
+.pu-bridge{background:#1b2022;border-left:2px solid #a5cbba;margin:15px 0;padding:11px 12px;line-height:1.45}
+.pu-bridge b{font-size:14px}.pu-bridge span{color:#a5cbba;font-size:13px;margin-left:8px}.pu-bridge p{font-size:13px;margin:5px 0}.pu-bridge code{font-size:13px;overflow-wrap:anywhere}
+.pu-file-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:14px;margin-top:10px}
+.pu-file-actions button{color:var(--paper);border:1px solid #6c7472;border-radius:4px;padding:7px 10px;font-size:14px}
+.pu-file-actions button:hover,.pu-tabs button:hover{background:#ffffff18}#pu-note{color:#edc29e;font-size:14px;margin-top:8px}
+#physics-hud{position:absolute;top:calc(max(18px,3vh) + 54px);right:3vw;width:min(340px,94vw);overflow:auto;max-height:calc(92dvh - 153px);background:#142125ed;border:1px solid #acb9af77;border-radius:7px;backdrop-filter:blur(7px);color:#f7f0e3;pointer-events:auto;box-shadow:0 5px 18px #07111350;font:14px/1.3 system-ui,sans-serif}
+.pu-hud-head{display:flex;align-items:center;gap:6px;padding:9px 12px 3px}
+.pu-hud-head h2{margin:0;color:#f7f0e3;font:750 17px/1.2 system-ui,sans-serif;letter-spacing:0}
+#pu-stream-flag{margin-left:auto;font:600 11px ui-monospace,monospace;color:#a7deca}
+#pu-dismiss{border:1px solid #a6b6b058;border-radius:50%;width:28px;height:28px;line-height:20px;font-size:20px;text-align:center}
+.pu-tabs{display:flex;gap:5px;padding:5px 12px 8px;border-bottom:1px solid #ffffff29}
+.pu-tabs button{padding:5px 7px;color:#dddeda;border:1px solid transparent;border-radius:3px;font-size:12px}
+.pu-tabs button[aria-pressed=true]{background:#e0e9df;color:#15252a}
+.pu-instruments{padding:9px 12px 12px;font-variant-numeric:tabular-nums}
+.pu-tach{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px;color:#d2d9d1}
+.pu-tach b{font:750 23px ui-monospace,monospace;color:#fff2da}
+.pu-tach meter{width:100%;height:8px;background:#354847;border:0;border-radius:3px;appearance:none}
+.pu-tach meter::-webkit-meter-bar{background:#354847;border:0}.pu-tach meter::-webkit-meter-optimum-value{background:#ffab75}.pu-tach meter::-moz-meter-bar{background:#ffab75}
+.pu-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;padding-top:12px}
+.pu-metrics span{display:block;font-size:12px;color:#c6d2cd}.pu-metrics strong{font:700 17px ui-monospace,monospace}.pu-metrics small{font-size:11px;color:#c7d4ce}
+.pu-plots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pu-plots>div{display:grid;justify-items:center;gap:3px;color:#e0e8df;font:700 12px ui-monospace,monospace}
+.pu-plots svg{width:100%;height:auto;max-height:56px;stroke-width:.035}
+.pu-limit{stroke:#94b0aa;fill:#102026}.pu-axis{stroke:#58756e;stroke-width:.025}
+.pu-force{fill:#96f0cb;stroke:none}.pu-vector{stroke:#96f0cb;stroke-width:.06}
+.pu-saturated .pu-force{fill:#ffae85}.pu-saturated .pu-vector{stroke:#ffae85}
+.pu-axis-key{margin:5px 0 8px;text-align:center;color:#b4c7bf;font-size:11px}
+.pu-wheel-table{border-collapse:collapse;width:100%;font:12px/1.3 ui-monospace,monospace}
+.pu-wheel-table :is(th,td){border-top:1px solid #ffffff20;text-align:right;padding:3px 1px}
+.pu-wheel-table th:first-child{color:#cfdbd3;text-align:left;font:500 12px system-ui,sans-serif}
+.pu-wheel-table thead tr th{color:#f1c4a2;font-weight:700}
+.pu-damage{display:grid;grid-template-columns:1fr 1fr;gap:11px 13px}
+.pu-damage>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px}
+.pu-damage label{font-size:12px;color:#cddad5}.pu-damage output{font:600 12px ui-monospace,monospace}
+.pu-damage progress{grid-column:1/-1;width:100%;height:4px;border:0;border-radius:6px;appearance:none;background:#364b4a}
+.pu-damage progress::-webkit-progress-bar{background:#364b4a}.pu-damage progress::-webkit-progress-value{background:#ffae82}.pu-damage progress::-moz-progress-bar{background:#ffae82}
+@media(max-width:530px){#physics-hud{width:min(310px,94vw);right:3vw;top:110px;max-height:calc(100dvh - 255px)}.pu-car{flex-wrap:wrap;gap:2px 10px}.pu-checks{grid-template-columns:1fr}.pu-field-value input{font-size:16px}}
+@media(max-height:520px) and (orientation:landscape){#physics-hud{top:52px;right:2vw;width:295px;max-height:calc(100dvh - 112px)}dialog[data-panel=tuning]{max-height:96dvh}.pu-instruments{padding-top:5px}.pu-damage{gap:7px}.pu-plots svg{max-height:37px}.pu-wheel-table :is(th,td){padding:1px}}

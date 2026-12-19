@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#181819"><meta name="description" content="Race from Shibuya to the Snow Alps through ten Japanese regions, or explore Port Solana and Alpine Pass with friends.">
+<title>Sundown Drive</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' rx='10' fill='%23f77d4b'/%3E%3Cpath d='M8 22a17 17 0 0 1 34 0zM8 26h34l-3 4H11zm5 8h24l-4 4H17z' fill='%231f2426'/%3E%3C/svg%3E">
+<link rel="preload" href="japan.webp" as="image"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="physics-ui.css"><link rel="stylesheet" href="mobile.css"></head><body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="sunmark" viewBox="0 0 50 44"><path d="M3 21a22 22 0 0 1 44 0ZM3.5 25h43l-2.4 4h-38Zm5.3 8h32.4l-5 4H13.8Zm10 7.4h12.4a23 23 0 0 1-12.4 0Z" fill="currentColor"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="friendsIcon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M16 5a3.4 3.4 0 0 1 0 6.6M18 14a5.5 5.5 0 0 1 4 5.3"/></symbol>
+<symbol id="route" viewBox="0 0 24 24"><path d="m2 19 6-14h8l6 14M12 7v2m0 3v4"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m4.8 2.1 2-2M12 14l3-3"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c4-4 10 4 15 0v10c-5 4-11-4-15 0"/></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="3"/></symbol>
+<symbol id="lamps" viewBox="0 0 24 24"><path d="M13 5q9 0 9 7t-9 7Q9 12 13 5ZM2 9l7-2M2 13l6-2M2 17l7-2"/></symbol>
+<symbol id="wipers" viewBox="0 0 24 24"><path d="M5 18 1.5 8Q12 2 22.5 8L19 18Q12 15 5 18ZM12 17l6-8M5 12l2-2m3 1 2-2"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v14H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="mountain" viewBox="0 0 50 44"><path d="m1 37 17-29 9 14 6-11 16 26z" fill="currentColor"/><path d="m10 25 8-14 8 13-6-3-4 4-2-2z" fill="#303940"/></symbol></defs></svg>
+<canvas id="scene" aria-label="Three-dimensional driving game"></canvas>
+<canvas id="tireSmoke" aria-hidden="true" hidden></canvas>
+<canvas id="weatherLayer" aria-hidden="true" hidden></canvas>
+<main id="menu" class="menu">
+  <div class="cover"></div><div class="shade"></div>
+  <header class="top">
+    <div class="location"><svg class="sunmark"><use id="areaIcon" href="#sunmark"/></svg><div><b id="areaName">PORT SOLANA</b><span id="regionName">FLORIDA COAST</span></div></div>
+    <div class="actions"><button id="mobileSettings" class="iconbtn" aria-label="Settings" title="Settings"></button><button data-sound class="iconbtn" aria-label="Turn sound off" title="Turn sound off"><svg><use href="#speaker"/></svg></button><button data-full class="iconbtn" aria-label="Enter fullscreen" title="Enter fullscreen"><svg><use href="#full"/></svg></button></div>
+  </header>
+  <section class="hero" aria-labelledby="title">
+    <div class="eyebrow"><i></i> OPEN-WORLD DRIVING</div>
+    <h1 id="title"><span>SUNDOWN</span><em>Drive</em></h1>
+    <div class="modeGroup" role="group" aria-label="Game mode">
+      <button class="mode selected" data-mode="roam" aria-pressed="true"><svg><use href="#route"/></svg> Free roam</button>
+      <button class="mode" data-mode="trial" aria-pressed="false"><svg><use href="#clock"/></svg> Race events</button>
+      <button class="mode" data-mode="friends" aria-pressed="false"><svg><use href="#friendsIcon"/></svg> Friends</button>
+    </div>
+    <p id="description">Explore the city at your own pace.</p>
+    <button class="primary" id="start"><span class="play"></span><span id="startLabel">Start engine</span><kbd>ENTER</kbd></button>
+    <div id="failure" role="status"></div>
+  </section>
+  <footer class="footer">
+    <div class="setupBar" aria-label="Drive setup">
+      <button id="garage"><span>Garage</span><b id="carValue">Vermilion GT</b></button>
+      <button data-open="world"><span>Map</span><b id="mapValue">Port Solana</b></button>
+      <button data-open="world"><span>Season</span><b id="seasonValue">Clear summer</b></button>
+      <button data-open="graphics"><span>Graphics</span><b id="graphicsValue">Smooth · 720p / 30</b></button>
+    </div>
+    <div class="utility"><button id="tuneMenu">Tuning</button><button id="help"><svg><use href="#keyboard"/></svg> Controls</button><a href="game.js" download><svg><use href="#download"/></svg> Game code</a></div>
+  </footer>
+</main>
+<button id="replayBar" hidden>Replay · Exit</button>
+<section id="hud" hidden aria-label="Driving instruments">
+  <div class="hudTop"><div class="street"><svg><use href="#pin"/></svg><b id="streetName">Ocean Drive</b><time id="worldClock" aria-label="In-game time">16:45</time></div><div class="actions"><button id="lightMode" class="iconbtn" aria-label="Headlamps auto"><svg><use href="#lamps"/></svg></button><button id="wiperMode" class="iconbtn" aria-label="Wipers auto"><svg><use href="#wipers"/></svg></button><button id="diagnosticsBtn" class="iconbtn" aria-label="Toggle telemetry" title="Telemetry (V)"><svg><use href="#route"/></svg></button><button id="camBtn" class="iconbtn" title="Change camera" aria-label="Change camera"><svg><use href="#camera"/></svg></button><button id="pauseBtn" class="iconbtn" title="Pause" aria-label="Pause"><svg><use href="#pause"/></svg></button></div></div>
+  <button id="roomHud" aria-label="Copy room invite link" title="Copy room invite link" hidden><svg><use href="#friendsIcon"/></svg><span>Room <b id="roomCode"></b></span><small id="roomCount"></small></button>
+  <div id="trialHud" hidden><svg><use href="#clock"/></svg><b id="time">0:00.0</b><span id="checkpoints">Gate 1 / 10</span></div>
+  <div id="toast" role="status"></div>
+  <div class="mapWrap"><canvas id="map" width="320" height="240" aria-label="Local street map, north up"></canvas><b>N</b></div>
+  <div class="speed"><div id="assistReadout"></div><div class="speedrow"><span id="gear">N</span><b id="speed">0</b></div><div class="speedunit">KM/H</div><div class="rev"><i id="rev"></i></div><div id="nitro" data-state="ready"><div><strong id="nitroKey">N</strong><span id="nitroState">Nitro ready</span><b id="nitroPct">100%</b></div><div class="cellTrack"><i id="nitroFill"></i></div></div><div id="frameStats"></div></div>
+  <div id="gyroHud" hidden></div>
+  <button id="recoverVehicle" hidden>↻ &nbsp; Recover vehicle</button>
+  <div id="touch" class="road-pad" aria-label="Driving controls" hidden></div>
+</section>
+<dialog id="layoutEditor" aria-label="Customize Controls"></dialog>
+<dialog id="dialog" aria-labelledby="panelTitle"><div class="dialogInner"><div class="dialogTop"><svg class="sunmark"><use href="#sunmark"/></svg><button class="iconbtn" id="closeDialog" title="Close" aria-label="Close"><svg><use href="#close"/></svg></button></div><div class="eyebrow" id="panelTag">PORT SOLANA</div><h2 id="panelTitle"></h2><div id="panelBody"></div><div id="panelActions"></div></div></dialog>
+<script src="mesh.js"></script><script src="daylight.js"></script><script src="lighting.js"></script><script src="dynamics.js"></script><script src="audio.js"></script><script src="weather.js"></script><script src="fleet.js"></script><script src="shaders.js"></script><script src="optics.js"></script><script src="japan-signs.js"></script><script src="japan-sky.js"></script><script src="japan-gi.js"></script><script src="meridian-model.js"></script><script src="meridian-rays.js"></script><script src="meridian.js"></script><script src="meridian-gpu.js"></script><script src="renderer.js"></script><script src="software.js"></script><script src="city.js"></script><script src="coast.js"></script><script src="car.js"></script><script src="scenery.js"></script><script src="japan-map.js"></script><script src="japan-ground.js"></script><script src="japan-buildings.js"></script><script src="japan-scenery.js"></script><script src="japan-pages.js"></script><script src="japan-stream.js"></script><script src="japan-atlas.js"></script><script src="world.js"></script><script src="setup.js"></script><script src="supra.js"></script><script src="garage.js"></script><script src="friends.js"></script><script src="tire-smoke.js"></script><script src="physics-tune.js"></script><script src="physics-body.js"></script><script src="physics-track.js"></script><script src="physics-tires.js"></script><script src="physics-power.js"></script><script src="physics-vehicle.js"></script><script src="physics-ui.js"></script><script src="events.js"></script><script src="driver.js"></script><script src="mobile-input.js"></script><script src="mobile-layout.js"></script><script src="mobile.js"></script><script src="camera-settings.js"></script><script src="cabin.js"></script><script src="game.js"></script>
+</body></html>
