@@ -14,12 +14,7 @@ const TireDynamics=(()=>{
     Grass:{mu:.52,rolling:.063,lateral:.56},
     Gravel:{mu:.65,rolling:.045,lateral:.66}
   });
-  // Compound temperature window, peak dry coefficient multiplier and water response.
-  const compounds={
-    road:{opt:48,grip:1.00,wet:.97,pressure:230},
-    sport:{opt:64,grip:1.17,wet:.86,pressure:198},
-    slick:{opt:83,grip:1.42,wet:.63,pressure:170}
-  };
+  const compounds=VehicleTuning.tireCompounds;
   // Representative central positions of two shoulders by four longitudinal strips.
   const strips=[-.75,-.25,.25,.75],shoulders=[-.52,.52];
   const axle=(i)=>i<2?'front':'rear';
@@ -164,10 +159,11 @@ const TireDynamics=(()=>{
       const wet=weather==='rain'?c.wetness*fraction:0;
       const hydro=c.surface==='Standing Water'?1-.48*fraction*clamp((contactSpeed-12)/42,0,1):1;
       const snowLine=c.surface==='Snow'?1+.46*fraction*(1-c.wetness):1;
+      const surfaceGrip=c.surface==='Snow'?compound.snow:c.surface==='Ice'?compound.ice:1;
       const temperatureGrip=clamp(1-.000055*(c.surfaceTemp-compound.opt)**2,.69,1);
       const loadGrip=clamp(1-.082*(w.load/w.restLoad-1),.78,1.13);
       const loose=c.surface==='Grass'||c.surface==='Gravel';
-      const grip=mu*(loose?1-.27*wet:1)*compound.grip*loadGrip*temperatureGrip*pressureGrip*hydro*snowLine*
+      const grip=mu*(loose?1-.27*wet:1)*compound.grip*loadGrip*temperatureGrip*pressureGrip*hydro*snowLine*surfaceGrip*
         (1-wet*(1-compound.wet))*(1-(s.options.wear?.33*c.wear:0));
       c.limit=n*grip;
       // An implicit first-order correction of wheel angular speed gives a stable
@@ -225,7 +221,7 @@ const TireDynamics=(()=>{
     s.waterMix=dynamic?clamp(weather.wet*1.4,0,1):1;
     s.snowMix=dynamic?clamp(weather.powder*2.4,0,1):1;
     if(dynamic)weather=weather.weather;
-    const wheels=s.wheels,compound=compounds[s.preset.compound]||compounds.road;
+    const wheels=s.wheels,compound=compounds[s.tune.compound]||compounds[s.preset.compound];
     for(const w of wheels)sweep(s,w,weather,dt,api);
     for(let i=0;i<4;i+=2){
       const l=wheels[i],r=wheels[i+1],rate=s.tune.antiRoll[axle(i)];

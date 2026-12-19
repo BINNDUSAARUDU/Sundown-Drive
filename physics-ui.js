@@ -235,7 +235,10 @@ const PhysicsUI = (() => {
       if (!group) { driverPage(); return; }
       const supraGears=model==='supra'&&group.id==='gearing';
       const presets=supraGears?'<div class="pu-file-actions"><button type="button" id="pu-v160">Toyota V160 ratios</button><button type="button" id="pu-arcade">Arcade ratios</button></div>':'';
-      controls.innerHTML = presets+group.fields.map(f => {
+      const compoundSelector=group.id==='tires'?'<label class="pu-group" for="pu-compound">Tire compound<select id="pu-compound">'+
+        Object.entries(VehicleTuning.tireCompounds).map(([id,compound])=>'<option value="'+id+'">'+compound.label+'</option>').join('')+
+        '</select></label>':'';
+      controls.innerHTML = presets+compoundSelector+group.fields.map(f => {
         const key = 'pu-'+f.key;
         const attr = ' min="'+f.min+'" max="'+f.max+'" step="'+f.step+'"';
         return '<div class="pu-field"><label for="'+key+'">'+f.label+'</label><div class="pu-field-value">'+
@@ -259,6 +262,14 @@ const PhysicsUI = (() => {
           note.textContent = 'Setup saved for '+preset.name+'.';
         }
         byId(key).oninput = change; byId(key+'-value').onchange = change;
+      }
+      const compoundInput=byId('pu-compound');
+      if(compoundInput){
+        compoundInput.value=tune.compound;
+        compoundInput.onchange=()=>{
+          apply({...tune,compound:compoundInput.value});
+          note.textContent=VehicleTuning.tireCompounds[tune.compound].label+' tires saved for '+preset.name+'.';
+        };
       }
       if(supraGears){
         // UK A80 manual. Preserve the existing assists, shift mode and
