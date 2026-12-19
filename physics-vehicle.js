@@ -124,7 +124,7 @@ const VehicleDynamics=(()=>{
     s.impact=(s.impact||0)*Math.exp(-dt*12);
     s.pedalGas=controls.throttle;s.handbrake=controls.hand;
     b.begin();TireDynamics.step(s,controls,weather,dt,b);
-    VehiclePower.step(s,controls,dt);
+    VehiclePower.step(s,controls,dt,weather);
     aerodynamics(s,leaders);
     if(s.options.steering==='normal'&&s.options.esc!==false&&!controls.hand&&Math.abs(s.speed)>2){
       // Modest viscous yaw stabilizer. Damping acts only against excess yaw

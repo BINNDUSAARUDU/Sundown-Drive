@@ -20,6 +20,10 @@ const TireDynamics=(()=>{
     sport:{opt:64,grip:1.17,wet:.86,pressure:198},
     slick:{opt:83,grip:1.42,wet:.63,pressure:170}
   };
+  function compoundFor(id,fallback){
+    const known=value=>Object.prototype.hasOwnProperty.call(compounds,value);
+    return compounds[known(id)?id:known(fallback)?fallback:'road'];
+  }
   // Representative central positions of two shoulders by four longitudinal strips.
   const strips=[-.75,-.25,.25,.75],shoulders=[-.52,.52];
   const axle=(i)=>i<2?'front':'rear';
@@ -167,7 +171,7 @@ const TireDynamics=(()=>{
       const temperatureGrip=clamp(1-.000055*(c.surfaceTemp-compound.opt)**2,.69,1);
       const loadGrip=clamp(1-.082*(w.load/w.restLoad-1),.78,1.13);
       const loose=c.surface==='Grass'||c.surface==='Gravel';
-      const grip=mu*(loose?1-.27*wet:1)*compound.grip*loadGrip*temperatureGrip*pressureGrip*hydro*snowLine*
+      const grip=mu*(loose?1-.27*wet:1)*compound.grip*(s.options.gripScale||1)*loadGrip*temperatureGrip*pressureGrip*hydro*snowLine*
         (1-wet*(1-compound.wet))*(1-(s.options.wear?.33*c.wear:0));
       c.limit=n*grip;
       // An implicit first-order correction of wheel angular speed gives a stable
@@ -225,7 +229,7 @@ const TireDynamics=(()=>{
     s.waterMix=dynamic?clamp(weather.wet*1.4,0,1):1;
     s.snowMix=dynamic?clamp(weather.powder*2.4,0,1):1;
     if(dynamic)weather=weather.weather;
-    const wheels=s.wheels,compound=compounds[s.preset.compound]||compounds.road;
+    const wheels=s.wheels,compound=compoundFor(s.options.tireCompound,s.preset.compound);
     for(const w of wheels)sweep(s,w,weather,dt,api);
     for(let i=0;i<4;i+=2){
       const l=wheels[i],r=wheels[i+1],rate=s.tune.antiRoll[axle(i)];
@@ -238,5 +242,5 @@ const TireDynamics=(()=>{
     // Divide steering-axis moment by steering ratio and apply rack efficiency.
     s.ffbNm=(wheels[0].alignTorque+wheels[1].alignTorque)*.78/15;
   }
-  return Object.freeze({createWheels,step,surfaces});
+  return Object.freeze({createWheels,step,surfaces,compoundFor});
 })();

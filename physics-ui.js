@@ -40,6 +40,7 @@ const PhysicsUI = (() => {
       schema:'sundown.telemetry.v1', model:s.model, tick:s.tick, timeS:short(s.tick/360, 5),
       speedMps:short(s.speed), rpm:short(p.rpm, 0), gear:p.gear, powerKW:short(p.powerKW),
       torqueNm:short(p.torqueNm), boostKPa:short(p.boostKPa), ffbNm:short(s.ffbNm, 3),
+      coolantC:short(p.coolantC,1), oilC:short(p.oilC,1),
       steerRad:short(s.steerAngle, 4), tcsCut:short(p.cut||0,3),escBrake:short(p.esc||0,3),clutchNm:short(p.clutchNm,1), damage,
       wheels:s.wheels.map((w,i) => ({
         corner:wheelNames[i], fxN:short(w.fx, 1), fyN:short(w.fy, 1), limitN:short(w.limit, 1),
@@ -110,7 +111,7 @@ const PhysicsUI = (() => {
     for (const b of hud.querySelectorAll('[data-instrument]')) b.setAttribute('aria-pressed', String(b.dataset.instrument === tab));
     const mounting = hud.querySelector('.pu-instruments');
     if (tab === 'power') {
-      const metrics = [['kw','Power','kW'],['torque','Engine torque','N·m'],['boost','Boost','kPa'],['gear','Gear',''],['speed','Speed','km/h'],['ffb','Steering torque','N·m']];
+      const metrics = [['kw','Power','kW'],['torque','Engine torque','N·m'],['boost','Boost','kPa'],['coolant','Coolant','°C'],['oil','Oil','°C'],['gear','Gear',''],['speed','Speed','km/h'],['ffb','Steering torque','N·m']];
       mounting.innerHTML = '<div class="pu-tach"><span>Engine speed</span><div><b data-reading="rpm">0</b> rpm</div><meter id="pu-rpm" min="0" max="10000" value="0" aria-label="Engine RPM"></meter></div>'+
         '<div class="pu-metrics">'+metrics.map(([key,label,unit]) => '<div><span>'+label+'</span><strong data-reading="'+key+'">–</strong> <small>'+unit+'</small></div>').join('')+'</div>';
     } else if (tab === 'damage') {
@@ -136,6 +137,7 @@ const PhysicsUI = (() => {
       const p = s.power, rpm = Math.round(p.rpm);
       reading('rpm', rpm); reading('kw', short(p.powerKW,1)); reading('torque', Math.round(p.torqueNm));
       reading('boost', Math.round(p.boostKPa)); reading('gear', gear(p.gear));
+      reading('coolant', short(p.coolantC,1)); reading('oil', short(p.oilC,1));
       reading('speed', Math.round(Math.abs(3.6*s.speed))); reading('ffb', signed(short(s.ffbNm,2)));
       const meter = byId('pu-rpm');
       meter.max = s.preset?.engine?.redlineRPM || Math.max(10000,rpm);

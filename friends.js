@@ -4,10 +4,7 @@ const friendColors=['#ff986c','#75e2d5','#ffdd70','#c6a9ff'];
 let room=null, friends=[], roomAttempt=0, beforeRoom=null;
 
 async function roomRequest(action,body) {
-  const response=await fetch('/api/rooms/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9500)});
-  const data=await response.json();
-  if(!response.ok) throw Object.assign(new Error(data.error||'Room request failed.'),{status:response.status});
-  return data;
+  return DriveServices.room(action,body);
 }
 function inviteCode(){
   const value=new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
@@ -15,10 +12,11 @@ function inviteCode(){
 }
 function openFriends() {
   if(location.protocol==='file:'){
-    showPanel('friends','Drive with friends','<p>Open the online game to create or join a room.</p>',[['Play online',()=>location.assign('https://sundown-drive-marina.tastypecan128.chatgpt.site/')],['Back',backFromDialog]]);return;
+    showPanel('friends','Drive with friends','<p>'+DriveServices.offlineMessage+'</p>',[['Back',backFromDialog]]);return;
   }
   const code=inviteCode();
   const body='<p>Up to four drivers can explore together. Create a room on your selected map, or enter a friend’s code.</p>'+
+    (!DriveServices.roomsConfigured?'<p>'+DriveServices.offlineMessage+'</p>':'')+
     '<label class="join-label" for="joinCode">Room code</label><div class="join-field"><input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 characters"><button id="joinButton">Join room</button></div><p class="room-error" id="roomError" role="status"></p>';
   showPanel('friends','Drive with friends',body,[['Create room',()=>enterRoom('create')],['Back',backFromDialog]]);
   $('joinCode').value=code;
@@ -51,8 +49,7 @@ async function enterRoom(action) {
   }
 }
 function releaseSeat(session){
-  const body=JSON.stringify({code:session.code,token:session.token});
-  fetch('/api/rooms/leave',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body}).catch(()=>{});
+  DriveServices.leaveRoom({code:session.code,token:session.token});
 }
 function leaveFriends(){
   ++roomAttempt;

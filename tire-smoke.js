@@ -58,21 +58,37 @@ class TireSmoke {
     state.wasDown=gas>.15;state.burst=Math.max(0,state.burst-dt*.8);
     if(!state.wasDown&&speed<2){state.credit=0;return}
     const vx=Number.isFinite(car.vx)?car.vx:-sin*speed,vz=Number.isFinite(car.vz)?car.vz:-cos*speed;
-    const lateral=Math.abs(vx*cos-vz*sin+1.4*(car.yawRate||0));
+    const lateralVelocity=vx*cos-vz*sin,yawRate=Math.abs(car.yawRate||0);
+    const lateral=Math.abs(lateralVelocity+1.4*(car.yawRate||0));
     const slide=Math.min(1,Math.max(0,(lateral-.68)/4.3));
-    const hand=car.handbrake||car.hand;
+    const handAmount=Math.max(0,Math.min(1,Number(car.handbrake||car.hand)||0));
+    const handSlide=handAmount*Math.min(1,speed/8);
     const launch=(.16+.84*state.burst)*Math.max(0,1-speed/14);
-    let intensity=gas*Math.max(launch,slide*.91,hand?Math.min(1,speed/8)*.90:0);
+    let intensity=gas*Math.max(launch,slide*.91,handSlide*.90);
     const paved=car.onRoad??(typeof onRoad==='function'?onRoad(car.x,car.z):true);
     const kind=weather==='winter'?'winter':weather==='rain'?'rain':paved?'rubber':'dust';
     if(!paved)intensity=Math.max(intensity,.23*gas*Math.min(1,speed/5));
-    const slip=car.wheels?.reduce((m,w)=>Math.max(m,Math.abs(w.slipAngle),Math.abs(w.slipRatio)*.75),0)||0;
-    intensity=Math.max(intensity,Math.min(1,Math.max(0,slip-.18)*2)*Math.min(1,speed/6));
+    const wheels=car.wheels||[];
+    const rearStart=wheels.length>=4?2:0;
+    let rearAngle=0,rearRatio=0,legacySlip=0;
+    for(let i=0;i<wheels.length;i++){
+      const angle=Math.abs(wheels[i].slipAngle||0),ratio=Math.abs(wheels[i].slipRatio||0);
+      legacySlip=Math.max(legacySlip,angle,ratio*.75);
+      if(i>=rearStart){rearAngle=Math.max(rearAngle,angle);rearRatio=Math.max(rearRatio,ratio)}
+    }
+    const tireSlip=Math.max(Math.min(1,Math.max(0,(rearAngle-.10)/.48)),
+      Math.min(1,Math.max(0,(rearRatio-.12)/.68)));
+    const lateralSlip=Math.min(1,Math.max(0,(Math.abs(lateralVelocity)-1.1)/5.2));
+    const yawSlip=Math.min(1,Math.max(0,(yawRate-.22)/1.15));
+    const drift=Math.min(1,tireSlip*.44+lateralSlip*.34+yawSlip*.14+handSlide*.20);
+    const heavyDrift=Math.min(1,Math.max(0,(drift-.22)/.62));
+    intensity=Math.max(intensity,Math.min(1,Math.max(0,legacySlip-.18)*2)*Math.min(1,speed/6),
+      drift*.88,handSlide*.82);
     if(kind!=='rubber')intensity=Math.max(intensity*.68,Math.min(.8,speed*.024));
     if(intensity<.07){state.credit=0;return}
     if(kind==='rain'&&car.sprayDepth)intensity*=.33+Math.max(...car.sprayDepth);
     const density=(id==='@driver'?1:.74)*Math.max(.25,1-distance/125);
-    const rate=(8+26*intensity)*density*(kind==='rain'&&car.sprayDepth?[.55,1,1.38,1.8][WeatherGraphics.prefs.splash]:1);
+    const rate=(8+26*intensity+34*heavyDrift)*density*(kind==='rain'&&car.sprayDepth?[.55,1,1.38,1.8][WeatherGraphics.prefs.splash]:1);
     state.credit=Math.min(4,state.credit+dt*rate);
     while(state.credit>=1){
       state.credit--;
@@ -88,11 +104,11 @@ class TireSmoke {
       p.vx=vx*.13+sin*back+cos*out*side;
       p.vz=vz*.13+cos*back-sin*out*side;
       p.vy=(free?.49:.31)+Math.random()*.35;
-      p.age=0;p.life=(free?1.14:1.02)+Math.random()*.79;
-      p.radius=(.28+Math.random()*.15)*(1+intensity*.16);
-      p.growth=(free?.74:.61)+Math.random()*.46;
+      p.age=0;p.life=(free?1.14:1.02)+Math.random()*.79+heavyDrift*.85;
+      p.radius=(.28+Math.random()*.15)*(1+intensity*.16+heavyDrift*1.25);
+      p.growth=(free?.74:.61)+Math.random()*.46+heavyDrift*.55;
       p.seed=Math.random()*6.28;
-      p.strength=(.30+.42*intensity)*(kind==='rain'?.70:1);
+      p.strength=(.30+.42*intensity+heavyDrift*.22)*(kind==='rain'?.70:1);
       p.sprite=this.sprite(kind,(Math.random()*4)|0);
       p.owner=id;
     }
